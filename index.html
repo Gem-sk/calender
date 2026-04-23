@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>교사용 일정 달력</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --line: #d9e2ec;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #2563eb;
+      --primary-soft: #dbeafe;
+      --green: #16a34a;
+      --green-soft: #dcfce7;
+      --red: #dc2626;
+      --red-soft: #fee2e2;
+      --amber: #d97706;
+      --amber-soft: #fef3c7;
+      --shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Pretendard", "Malgun Gothic", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .wrap {
+      max-width: 1450px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .title-box h1 {
+      margin: 0;
+      font-size: 30px;
+    }
+
+    .title-box p {
+      margin: 6px 0 0;
+      color: var(--muted);
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button, select, input, textarea {
+      font: inherit;
+    }
+
+    button {
+      border: 1px solid var(--line);
+      background: white;
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 14px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+
+    .btn-soft {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: transparent;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .panel-body {
+      padding: 20px;
+    }
+
+    .panel h2 {
+      margin: 0 0 14px;
+      font-size: 20px;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      background: white;
+    }
+
+    .field textarea {
+      min-height: 88px;
+      resize: vertical;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .icon-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+    }
+
+    .icon-btn {
+      height: 44px;
+      padding: 0;
+      font-size: 22px;
+    }
+
+    .icon-btn.active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+    }
+
+    .status-row,
+    .type-row,
+    .view-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      border-radius: 999px;
+      padding: 8px 12px;
+    }
+
+    .chip.active {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+
+    .helper {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .calendar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .calendar-header h2 {
+      margin: 0;
+      font-size: 28px;
+    }
+
+    .legend {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .legend span::before {
+      content: "";
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    .l1::before { background: var(--primary); }
+    .l2::before { background: var(--amber); }
+    .l3::before { background: var(--green); }
+    .l4::before { background: var(--red); }
+
+    .weekdays,
+    .month-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+    }
+
+    .weekday {
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      padding: 8px 0;
+    }
+
+    .day-cell {
+      min-height: 132px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: white;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+    }
+
+    .day-cell.other-month {
+      background: #f8fafc;
+      opacity: 0.6;
+    }
+
+    .day-cell.today {
+      outline: 2px solid var(--primary);
+      background: #f8fbff;
+    }
+
+    .day-cell.selected {
+      box-shadow: inset 0 0 0 2px #93c5fd;
+    }
+
+    .day-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .date-num {
+      font-weight: 800;
+    }
+
+    .badge {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .events {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .event-item {
+      border-radius: 12px;
+      padding: 7px 8px;
+      font-size: 12px;
+      line-height: 1.35;
+      border-left: 5px solid transparent;
+      background: #eff6ff;
+      cursor: pointer;
+    }
+
+    .event-item.done {
+      background: var(--green-soft);
+      border-left-color: var(--green);
+      text-decoration: line-through;
+      color: #166534;
+    }
+
+    .event-item.canceled {
+      background: var(--red-soft);
+      border-left-color: var(--red);
+      color: #991b1b;
+      text-decoration: line-through;
+    }
+
+    .event-item.scheduled {
+      background: var(--primary-soft);
+      border-left-color: var(--primary);
+    }
+
+    .event-item.continuing {
+      background: var(--amber-soft);
+      border-left-color: var(--amber);
+    }
+
+    .event-time {
+      display: block;
+      font-size: 11px;
+      opacity: 0.9;
+      margin-top: 3px;
+    }
+
+    .week-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 10px;
+    }
+
+    .week-col, .day-detail-card {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: white;
+      min-height: 480px;
+      padding: 12px;
+    }
+
+    .week-col h3,
+    .day-detail-card h3 {
+      margin: 0 0 12px;
+      font-size: 16px;
+    }
+
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .timeline .event-item {
+      font-size: 13px;
+    }
+
+    .empty {
+      color: var(--muted);
+      font-size: 13px;
+      padding: 12px;
+      text-align: center;
+      border: 1px dashed var(--line);
+      border-radius: 12px;
+      background: #f8fafc;
+    }
+
+    .list-panel {
+      margin-top: 18px;
+    }
+
+    .list-panel h3 {
+      margin: 0 0 12px;
+      font-size: 18px;
+    }
+
+    .agenda-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #fff;
+    }
+
+    .agenda-main strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .agenda-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .agenda-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-content: flex-start;
+      justify-content: flex-end;
+    }
+
+    .mini {
+      padding: 7px 10px;
+      font-size: 12px;
+    }
+
+    @media (max-width: 1100px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 760px) {
+      .wrap { padding: 14px; }
+      .row-2 { grid-template-columns: 1fr; }
+      .icon-grid { grid-template-columns: repeat(4, 1fr); }
+      .weekdays, .month-grid, .week-grid { gap: 6px; }
+      .day-cell { min-height: 110px; padding: 8px; }
+      .week-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="title-box">
+        <h1>교사용 일정 달력</h1>
+        <p>월·주·일 보기 / 당일·연속 일정 / 완료·해지 / 로컬스토리지 저장</p>
+      </div>
+      <div class="toolbar">
+        <button id="todayBtn" class="btn-soft">오늘</button>
+        <button id="prevBtn">이전</button>
+        <button id="nextBtn">다음</button>
+        <button id="resetBtn">전체 삭제</button>
+      </div>
+    </div>
+
+    <div class="layout">
+      <section class="panel">
+        <div class="panel-body">
+          <h2>일정 등록</h2>
+          <div class="form-grid">
+            <div class="field">
+              <label for="title">일정 제목</label>
+              <input id="title" type="text" placeholder="예: 학부모 상담, 공개수업, 체험학습" />
+            </div>
+
+            <div class="row-2">
+              <div class="field">
+                <label for="startDate">시작일</label>
+                <input id="startDate" type="date" />
+              </div>
+              <div class="field">
+                <label for="endDate">종료일</label>
+                <input id="endDate" type="date" />
+              </div>
+            </div>
+
+            <div class="row-2">
+              <div class="field">
+                <label for="startTime">시작 시간</label>
+                <input id="startTime" type="time" />
+              </div>
+              <div class="field">
+                <label for="endTime">종료 시간</label>
+                <input id="endTime" type="time" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label>일정 유형</label>
+              <div class="type-row" id="typeRow">
+                <button type="button" class="chip active" data-type="single">당일 일정</button>
+                <button type="button" class="chip" data-type="range">연속 일정</button>
+              </div>
+              <div class="helper">당일 일정은 하루만, 연속 일정은 시작일부터 종료일까지 표시됩니다.</div>
+            </div>
+
+            <div class="field">
+              <label>일정 아이콘</label>
+              <div class="icon-grid" id="iconGrid"></div>
+            </div>
+
+            <div class="field">
+              <label>상태 선택</label>
+              <div class="status-row" id="statusRow">
+                <button type="button" class="chip active" data-status="scheduled">예정</button>
+                <button type="button" class="chip" data-status="done">완료</button>
+                <button type="button" class="chip" data-status="canceled">해지</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="memo">메모</label>
+              <textarea id="memo" placeholder="장소, 준비물, 전달 사항 등을 기록하세요."></textarea>
+            </div>
+
+            <div class="row-2">
+              <button id="saveBtn" class="btn-primary" type="button">일정 저장</button>
+              <button id="newBtn" type="button">입력 초기화</button>
+            </div>
+            <div class="helper">모든 일정은 브라우저 로컬스토리지에 저장됩니다.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-body">
+          <div class="calendar-header">
+            <div>
+              <h2 id="currentLabel"></h2>
+              <div class="legend">
+                <span class="l1">당일/예정</span>
+                <span class="l2">연속 일정</span>
+                <span class="l3">완료</span>
+                <span class="l4">해지</span>
+              </div>
+            </div>
+            <div class="view-tabs" id="viewTabs">
+              <button type="button" class="chip active" data-view="month">월</button>
+              <button type="button" class="chip" data-view="week">주</button>
+              <button type="button" class="chip" data-view="day">일</button>
+            </div>
+          </div>
+
+          <div id="calendarArea"></div>
+
+          <div class="list-panel">
+            <h3 id="listTitle">선택한 날짜 일정</h3>
+            <div id="agendaList"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'teacher_schedule_calendar_v1';
+    const ICONS = ['📘', '📝', '📢', '👨‍🏫', '👩‍🏫', '🎒', '🚌', '🏃', '🎨', '🎵', '🧪', '📅'];
+
+    const state = {
+      view: 'month',
+      currentDate: new Date(),
+      selectedDate: formatDate(new Date()),
+      eventType: 'single',
+      status: 'scheduled',
+      icon: '📘',
+      editingId: null,
+      events: loadEvents()
+    };
+
+    const els = {
+      title: document.getElementById('title'),
+      startDate: document.getElementById('startDate'),
+      endDate: document.getElementById('endDate'),
+      startTime: document.getElementById('startTime'),
+      endTime: document.getElementById('endTime'),
+      memo: document.getElementById('memo'),
+      iconGrid: document.getElementById('iconGrid'),
+      currentLabel: document.getElementById('currentLabel'),
+      calendarArea: document.getElementById('calendarArea'),
+      agendaList: document.getElementById('agendaList'),
+      listTitle: document.getElementById('listTitle'),
+      saveBtn: document.getElementById('saveBtn')
+    };
+
+    init();
+
+    function init() {
+      renderIconGrid();
+      bindEvents();
+      syncFormDatesWithSelected();
+      render();
+    }
+
+    function bindEvents() {
+      document.getElementById('todayBtn').addEventListener('click', () => {
+        const now = new Date();
+        state.currentDate = new Date(now);
+        state.selectedDate = formatDate(now);
+        syncFormDatesWithSelected();
+        render();
+      });
+
+      document.getElementById('prevBtn').addEventListener('click', () => moveDate(-1));
+      document.getElementById('nextBtn').addEventListener('click', () => moveDate(1));
+      document.getElementById('newBtn').addEventListener('click', clearForm);
+      document.getElementById('saveBtn').addEventListener('click', saveEvent);
+      document.getElementById('resetBtn').addEventListener('click', resetAll);
+
+      document.querySelectorAll('#viewTabs .chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#viewTabs .chip').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.view = btn.dataset.view;
+          render();
+        });
+      });
+
+      document.querySelectorAll('#typeRow .chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#typeRow .chip').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.eventType = btn.dataset.type;
+          if (state.eventType === 'single') {
+            els.endDate.value = els.startDate.value || state.selectedDate;
+          }
+        });
+      });
+
+      document.querySelectorAll('#statusRow .chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#statusRow .chip').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.status = btn.dataset.status;
+        });
+      });
+
+      els.startDate.addEventListener('change', () => {
+        if (state.eventType === 'single') els.endDate.value = els.startDate.value;
+      });
+    }
+
+    function moveDate(amount) {
+      const d = new Date(state.currentDate);
+      if (state.view === 'month') d.setMonth(d.getMonth() + amount);
+      else if (state.view === 'week') d.setDate(d.getDate() + amount * 7);
+      else d.setDate(d.getDate() + amount);
+      state.currentDate = d;
+      state.selectedDate = formatDate(d);
+      render();
+    }
+
+    function render() {
+      if (state.view === 'month') renderMonthView();
+      if (state.view === 'week') renderWeekView();
+      if (state.view === 'day') renderDayView();
+      renderAgendaList();
+    }
+
+    function renderMonthView() {
+      const year = state.currentDate.getFullYear();
+      const month = state.currentDate.getMonth();
+      els.currentLabel.textContent = `${year}년 ${month + 1}월`;
+
+      const firstDay = new Date(year, month, 1);
+      const startDay = firstDay.getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const daysInPrevMonth = new Date(year, month, 0).getDate();
+
+      const wrapper = document.createElement('div');
+      const weekdays = document.createElement('div');
+      weekdays.className = 'weekdays';
+      ['일', '월', '화', '수', '목', '금', '토'].forEach(day => {
+        const div = document.createElement('div');
+        div.className = 'weekday';
+        div.textContent = day;
+        weekdays.appendChild(div);
+      });
+
+      const grid = document.createElement('div');
+      grid.className = 'month-grid';
+      const totalCells = 42;
+
+      for (let i = 0; i < totalCells; i++) {
+        let dateObj;
+        let otherMonth = false;
+
+        if (i < startDay) {
+          dateObj = new Date(year, month - 1, daysInPrevMonth - startDay + i + 1);
+          otherMonth = true;
+        } else if (i >= startDay + daysInMonth) {
+          dateObj = new Date(year, month + 1, i - (startDay + daysInMonth) + 1);
+          otherMonth = true;
+        } else {
+          dateObj = new Date(year, month, i - startDay + 1);
+        }
+
+        grid.appendChild(createDayCell(dateObj, otherMonth));
+      }
+
+      wrapper.appendChild(weekdays);
+      wrapper.appendChild(grid);
+      els.calendarArea.innerHTML = '';
+      els.calendarArea.appendChild(wrapper);
+    }
+
+    function renderWeekView() {
+      const selected = parseDate(state.selectedDate);
+      const start = new Date(selected);
+      start.setDate(selected.getDate() - selected.getDay());
+      const end = new Date(start);
+      end.setDate(start.getDate() + 6);
+      els.currentLabel.textContent = `${formatKoreanDate(start)} ~ ${formatKoreanDate(end)}`;
+
+      const grid = document.createElement('div');
+      grid.className = 'week-grid';
+
+      for (let i = 0; i < 7; i++) {
+        const current = new Date(start);
+        current.setDate(start.getDate() + i);
+        const key = formatDate(current);
+        const col = document.createElement('div');
+        col.className = 'week-col';
+        col.innerHTML = `<h3>${getWeekdayName(current)}<br>${current.getMonth() + 1}/${current.getDate()}</h3>`;
+
+        const timeline = document.createElement('div');
+        timeline.className = 'timeline';
+        const items = getEventsForDate(key);
+
+        if (items.length === 0) {
+          timeline.innerHTML = '<div class="empty">일정 없음</div>';
+        } else {
+          items.forEach(event => timeline.appendChild(createEventBlock(event, false)));
+        }
+
+        col.addEventListener('click', () => {
+          state.selectedDate = key;
+          state.currentDate = new Date(current);
+          syncFormDatesWithSelected();
+          render();
+        });
+
+        col.appendChild(timeline);
+        grid.appendChild(col);
+      }
+
+      els.calendarArea.innerHTML = '';
+      els.calendarArea.appendChild(grid);
+    }
+
+    function renderDayView() {
+      const selected = parseDate(state.selectedDate);
+      els.currentLabel.textContent = formatFullDateLabel(selected);
+
+      const card = document.createElement('div');
+      card.className = 'day-detail-card';
+      card.innerHTML = `<h3>${formatFullDateLabel(selected)}</h3>`;
+      const timeline = document.createElement('div');
+      timeline.className = 'timeline';
+      const items = getEventsForDate(state.selectedDate);
+
+      if (items.length === 0) {
+        timeline.innerHTML = '<div class="empty">이 날짜의 일정이 없습니다.</div>';
+      } else {
+        items.forEach(event => timeline.appendChild(createEventBlock(event, true)));
+      }
+
+      card.appendChild(timeline);
+      els.calendarArea.innerHTML = '';
+      els.calendarArea.appendChild(card);
+    }
+
+    function createDayCell(dateObj, otherMonth) {
+      const key = formatDate(dateObj);
+      const cell = document.createElement('div');
+      cell.className = 'day-cell';
+      if (otherMonth) cell.classList.add('other-month');
+      if (key === formatDate(new Date())) cell.classList.add('today');
+      if (key === state.selectedDate) cell.classList.add('selected');
+
+      const dayEvents = getEventsForDate(key);
+      const hasMulti = dayEvents.some(event => isMultiDay(event));
+
+      cell.innerHTML = `
+        <div class="day-top">
+          <span class="date-num">${dateObj.getDate()}</span>
+          ${key === formatDate(new Date()) ? '<span class="badge">오늘</span>' : hasMulti ? '<span class="badge">연속</span>' : ''}
+        </div>
+      `;
+
+      const list = document.createElement('div');
+      list.className = 'events';
+      dayEvents.slice(0, 3).forEach(event => list.appendChild(createEventBlock(event, false)));
+      if (dayEvents.length > 3) {
+        const more = document.createElement('div');
+        more.className = 'helper';
+        more.textContent = `+${dayEvents.length - 3}개 더 있음`;
+        list.appendChild(more);
+      }
+
+      cell.appendChild(list);
+      cell.addEventListener('click', () => {
+        state.selectedDate = key;
+        state.currentDate = new Date(dateObj);
+        syncFormDatesWithSelected();
+        render();
+      });
+
+      return cell;
+    }
+
+    function renderAgendaList() {
+      const dateObj = parseDate(state.selectedDate);
+      els.listTitle.textContent = `${formatFullDateLabel(dateObj)} 일정`;
+      const items = getEventsForDate(state.selectedDate);
+      els.agendaList.innerHTML = '';
+
+      if (items.length === 0) {
+        els.agendaList.innerHTML = '<div class="empty">선택한 날짜의 일정이 없습니다.</div>';
+        return;
+      }
+
+      items.forEach(event => {
+        const row = document.createElement('div');
+        row.className = 'agenda-item';
+        row.innerHTML = `
+          <div class="agenda-main">
+            <strong>${event.icon} ${escapeHtml(event.title)}</strong>
+            <div class="agenda-meta">${formatRangeLabel(event)} · ${statusLabel(event.status)}</div>
+            <div class="agenda-meta">${event.memo ? escapeHtml(event.memo) : '메모 없음'}</div>
+          </div>
+          <div class="agenda-actions">
+            <button type="button" class="mini" data-action="scheduled">예정</button>
+            <button type="button" class="mini" data-action="done">완료</button>
+            <button type="button" class="mini" data-action="canceled">해지</button>
+            <button type="button" class="mini" data-action="edit">수정</button>
+            <button type="button" class="mini" data-action="delete">삭제</button>
+          </div>
+        `;
+
+        row.querySelectorAll('button').forEach(btn => {
+          btn.addEventListener('click', () => handleAgendaAction(btn.dataset.action, event.id));
+        });
+
+        els.agendaList.appendChild(row);
+      });
+    }
+
+    function handleAgendaAction(action, id) {
+      if (action === 'edit') {
+        fillFormForEdit(id);
+        return;
+      }
+
+      if (action === 'delete') {
+        if (!confirm('이 일정을 삭제할까요?')) return;
+        state.events = state.events.filter(event => event.id !== id);
+        persist();
+        render();
+        return;
+      }
+
+      state.events = state.events.map(event => event.id === id ? { ...event, status: action } : event);
+      persist();
+      render();
+    }
+
+    function createEventBlock(event, detailed) {
+      const div = document.createElement('div');
+      const multi = isMultiDay(event);
+      div.className = `event-item ${multi ? 'continuing' : 'scheduled'} ${event.status}`;
+      div.innerHTML = `
+        <strong>${event.icon} ${escapeHtml(event.title)}</strong>
+        <span class="event-time">${buildTimeText(event, multi)}</span>
+        ${detailed && event.memo ? `<div style="margin-top:6px; font-size:12px;">${escapeHtml(event.memo)}</div>` : ''}
+      `;
+      div.title = `${event.title}${event.memo ? '\n' + event.memo : ''}`;
+      div.addEventListener('click', (e) => {
+        e.stopPropagation();
+        fillFormForEdit(event.id);
+      });
+      return div;
+    }
+
+    function saveEvent() {
+      const title = els.title.value.trim();
+      const startDate = els.startDate.value;
+      const endDate = state.eventType === 'range' ? els.endDate.value : (els.startDate.value || state.selectedDate);
+
+      if (!title) {
+        alert('일정 제목을 입력해주세요.');
+        return;
+      }
+      if (!startDate) {
+        alert('시작일을 선택해주세요.');
+        return;
+      }
+      if (!endDate) {
+        alert('종료일을 선택해주세요.');
+        return;
+      }
+      if (startDate > endDate) {
+        alert('종료일은 시작일보다 빠를 수 없습니다.');
+        return;
+      }
+
+      const payload = {
+        id: state.editingId || String(Date.now()),
+        title,
+        startDate,
+        endDate,
+        startTime: els.startTime.value,
+        endTime: els.endTime.value,
+        type: state.eventType,
+        icon: state.icon,
+        status: state.status,
+        memo: els.memo.value.trim()
+      };
+
+      const found = state.events.some(event => event.id === payload.id);
+      if (found) {
+        state.events = state.events.map(event => event.id === payload.id ? payload : event);
+      } else {
+        state.events.push(payload);
+      }
+
+      state.events.sort((a, b) => `${a.startDate}${a.startTime || ''}`.localeCompare(`${b.startDate}${b.startTime || ''}`));
+      state.selectedDate = payload.startDate;
+      state.currentDate = parseDate(payload.startDate);
+      persist();
+      clearForm();
+      render();
+    }
+
+    function fillFormForEdit(id) {
+      const event = state.events.find(item => item.id === id);
+      if (!event) return;
+
+      state.editingId = event.id;
+      state.eventType = event.type;
+      state.status = event.status;
+      state.icon = event.icon;
+
+      els.title.value = event.title;
+      els.startDate.value = event.startDate;
+      els.endDate.value = event.endDate;
+      els.startTime.value = event.startTime || '';
+      els.endTime.value = event.endTime || '';
+      els.memo.value = event.memo || '';
+
+      document.querySelectorAll('#typeRow .chip').forEach(btn => btn.classList.toggle('active', btn.dataset.type === event.type));
+      document.querySelectorAll('#statusRow .chip').forEach(btn => btn.classList.toggle('active', btn.dataset.status === event.status));
+      renderIconGrid();
+      els.saveBtn.textContent = '일정 수정';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function clearForm() {
+      state.editingId = null;
+      state.eventType = 'single';
+      state.status = 'scheduled';
+      state.icon = '📘';
+
+      els.title.value = '';
+      els.startDate.value = state.selectedDate;
+      els.endDate.value = state.selectedDate;
+      els.startTime.value = '';
+      els.endTime.value = '';
+      els.memo.value = '';
+      els.saveBtn.textContent = '일정 저장';
+
+      document.querySelectorAll('#typeRow .chip').forEach(btn => btn.classList.toggle('active', btn.dataset.type === 'single'));
+      document.querySelectorAll('#statusRow .chip').forEach(btn => btn.classList.toggle('active', btn.dataset.status === 'scheduled'));
+      renderIconGrid();
+    }
+
+    function syncFormDatesWithSelected() {
+      els.startDate.value = state.selectedDate;
+      els.endDate.value = state.selectedDate;
+    }
+
+    function resetAll() {
+      if (!confirm('저장된 모든 일정을 삭제할까요?')) return;
+      state.events = [];
+      persist();
+      clearForm();
+      render();
+    }
+
+    function getEventsForDate(dateString) {
+      return state.events.filter(event => dateString >= event.startDate && dateString <= event.endDate);
+    }
+
+    function isMultiDay(event) {
+      return event.startDate !== event.endDate;
+    }
+
+    function buildTimeText(event, multi) {
+      const dateLabel = multi ? `${event.startDate} ~ ${event.endDate}` : event.startDate;
+      if (event.startTime && event.endTime) return `${dateLabel} ${event.startTime}~${event.endTime}`;
+      if (event.startTime) return `${dateLabel} ${event.startTime}`;
+      return dateLabel;
+    }
+
+    function formatRangeLabel(event) {
+      const range = isMultiDay(event) ? `${event.startDate} ~ ${event.endDate}` : event.startDate;
+      if (event.startTime && event.endTime) return `${range} ${event.startTime}~${event.endTime}`;
+      if (event.startTime) return `${range} ${event.startTime}`;
+      return range;
+    }
+
+    function statusLabel(status) {
+      if (status === 'done') return '완료';
+      if (status === 'canceled') return '해지';
+      return '예정';
+    }
+
+    function loadEvents() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (error) {
+        console.error('로컬스토리지 불러오기 실패:', error);
+        return [];
+      }
+    }
+
+    function persist() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.events));
+    }
+
+    function renderIconGrid() {
+      els.iconGrid.innerHTML = '';
+      ICONS.forEach(icon => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `icon-btn${icon === state.icon ? ' active' : ''}`;
+        btn.textContent = icon;
+        btn.addEventListener('click', () => {
+          state.icon = icon;
+          renderIconGrid();
+        });
+        els.iconGrid.appendChild(btn);
+      });
+    }
+
+    function formatDate(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseDate(dateString) {
+      const [y, m, d] = dateString.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function formatKoreanDate(date) {
+      return `${date.getFullYear()}년 ${date.getMonth() + 1}월 ${date.getDate()}일`;
+    }
+
+    function formatFullDateLabel(date) {
+      return `${date.getFullYear()}년 ${date.getMonth() + 1}월 ${date.getDate()}일 (${['일','월','화','수','목','금','토'][date.getDay()]})`;
+    }
+
+    function getWeekdayName(date) {
+      return ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'][date.getDay()];
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+  </script>
+</body>
+</html>
